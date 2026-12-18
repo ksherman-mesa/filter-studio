@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Filter Studio Project — AP CSP</title>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+  :root {
+    --bg:#0c1424; --panel:#14203a; --panel-2:#1b2c4d; --line:#2a3c5e;
+    --ink:#e9eff8; --ink-soft:#9db0d0; --ink-mute:#6c7fa3;
+    --accent:#36d6e0; --amber:#f2c14e; --radius:14px; --maxw:860px;
+    --r:#ff7d8c; --g:#5fdc8c; --b:#7aa8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"DM Sans", system-ui, sans-serif; font-size:17px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:var(--maxw); margin:0 auto; padding:24px 20px 56px; }
+  .back { font-family:"Space Mono", monospace; font-size:12.5px; color:var(--ink-mute); margin:0 0 12px; }
+  .back a { color:var(--ink-soft); }
+
+  /* Region scaffolding */
+  .region { margin-top:22px; }
+  .region-label {
+    font-family:"Space Mono", monospace; font-size:12px; letter-spacing:0.14em;
+    color:var(--ink-mute); text-transform:uppercase;
+    display:flex; align-items:center; gap:10px; margin-bottom:10px;
+  }
+  .region-label .num { color:var(--accent); }
+  .region-label .rule { flex:1; height:1px; background:var(--line); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
+  h1,h2,h3 { line-height:1.25; margin:0; }
+  a { color:var(--accent); }
+  code {
+    font-family:"Space Mono", monospace; background:rgba(54,214,224,0.10);
+    color:var(--accent); padding:1px 5px; border-radius:4px; font-size:0.9em;
+  }
+
+  /* Bilingual toggle */
+  .lang-toggle { display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+  .lang-toggle button {
+    background:transparent; color:var(--ink-mute); border:none; padding:4px 13px;
+    font-family:"Space Mono", monospace; font-size:11px; letter-spacing:0.1em; cursor:pointer;
+  }
+  .lang-toggle button[aria-pressed="true"] { background:var(--accent); color:var(--bg); font-weight:700; }
+  .lang-toggle button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .lang { display:none; }
+  .region.show-en .lang.en { display:inline; }
+  .region.show-es .lang.es { display:inline; }
+  .region.show-en .lang.en.block, .region.show-es .lang.es.block { display:block; }
+
+  /* 01 Orientation */
+  .orient { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
+  .code { font-family:"Space Mono", monospace; font-weight:700; color:var(--accent); font-size:14px; letter-spacing:0.06em; }
+  .orient h1 { font-size:30px; font-weight:700; margin:8px 0 14px; }
+  .meta { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip {
+    font-family:"Space Mono", monospace; font-size:12px; letter-spacing:0.04em; color:var(--ink-soft);
+    background:rgba(54,214,224,0.08); border:1px solid var(--line); border-radius:999px; padding:5px 11px;
+  }
+  .chip.big { color:var(--accent); border-color:var(--accent); }
+  .flow { display:flex; flex-wrap:wrap; gap:6px 4px; margin-top:16px; padding-top:16px; border-top:1px dashed var(--line); }
+  .flow-step { font-family:"Space Mono", monospace; font-size:12px; color:var(--ink-soft); display:flex; align-items:center; gap:6px; }
+  .flow-step .dot { width:7px; height:7px; border-radius:50%; background:var(--accent); display:inline-block; }
+  .flow-step::after { content:"→"; color:var(--ink-mute); margin-left:4px; }
+  .flow-step:last-child::after { content:""; }
+  .timebar { display:grid; grid-template-columns:10fr 30fr 30fr 10fr; gap:3px; margin-top:12px; }
+  .timebar span { height:8px; border-radius:4px; background:var(--accent); opacity:.35; }
+  .timebar span:nth-child(2) { opacity:.9; } .timebar span:nth-child(3) { background:var(--amber); opacity:.9; }
+
+  /* 02 Learning target */
+  .lg-tag { font-family:"Space Mono", monospace; font-size:12px; color:var(--accent); letter-spacing:0.06em; margin-bottom:10px; }
+  .target { font-size:18px; margin:0 0 8px; }
+  ul.objectives { margin:0; padding-left:0; list-style:none; }
+  ul.objectives li { position:relative; padding-left:24px; margin-bottom:7px; font-size:17px; }
+  ul.objectives li::before { content:"▸"; position:absolute; left:4px; color:var(--accent); }
+
+  /* 03 Vocabulary */
+  .vocab-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:12px; }
+  .term { background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:14px 14px 15px; }
+  .term .word { font-family:"Space Mono", monospace; font-weight:700; color:var(--accent); font-size:15px; display:block; margin-bottom:4px; }
+  .term .def { font-size:14.5px; color:var(--ink-soft); display:block; }
+
+  /* 04 Today's work */
+  .materials { font-size:14.5px; color:var(--ink-soft); margin:0 0 18px; padding:12px 14px; background:var(--panel-2); border-radius:10px; border:1px solid var(--line); }
+  .materials strong { color:var(--ink); font-weight:500; }
+  ol.steps { list-style:none; counter-reset:s; margin:0; padding:0; }
+  ol.steps > li { counter-increment:s; position:relative; padding:0 0 22px 44px; margin:0; }
+  ol.steps > li::before {
+    content:counter(s); position:absolute; left:0; top:-2px; width:30px; height:30px;
+    font-family:"Space Mono", monospace; font-weight:700; font-size:14px;
+    color:var(--bg); background:var(--accent); border-radius:8px; display:grid; place-items:center;
+  }
+  ol.steps > li:last-child { padding-bottom:0; }
+  .when { font-family:"Space Mono", monospace; font-size:12px; color:var(--amber); letter-spacing:0.06em; display:block; }
+  .step-title { font-weight:700; font-size:18px; display:block; margin-bottom:4px; }
+  ul.sub { margin:6px 0 0; padding-left:20px; color:var(--ink); }
+  ul.sub li { margin-bottom:5px; }
+  .tip { margin-top:10px; border-left:3px solid var(--amber); background:rgba(242,193,78,0.07); padding:12px 16px; border-radius:0 8px 8px 0; font-size:15px; }
+  .tip .tip-label { font-family:"Space Mono", monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--amber); display:block; margin-bottom:5px; }
+  .tip ul { margin:6px 0 0; padding-left:18px; }
+  .tip li { margin-bottom:4px; }
+  .must { margin-top:10px; border:1px solid var(--accent); border-radius:10px; padding:12px 16px; background:rgba(54,214,224,0.06); font-size:15.5px; }
+  .must .tip-label { color:var(--accent); font-family:"Space Mono", monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; display:block; margin-bottom:5px; }
+  .must ul { margin:0; padding-left:18px; }
+  .must li { margin-bottom:4px; }
+  .levelup { border-color:var(--line); border-style:dashed; background:transparent; }
+  .levelup .tip-label { color:var(--ink-soft); }
+  .btn-link {
+    display:inline-block; margin-top:14px; font-family:"Space Mono", monospace; font-size:14px;
+    color:var(--bg); background:var(--accent); text-decoration:none; padding:11px 18px; border-radius:9px; font-weight:700;
+  }
+  .btn-link:hover { background:#4ee2ec; }
+  .c-r { color:var(--r); font-weight:700; } .c-g { color:var(--g); font-weight:700; } .c-b { color:var(--b); font-weight:700; }
+
+  /* 05 Slide deck */
+  .slides { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px,1fr)); gap:14px; }
+  @media (max-width:820px) { .slides { grid-template-columns:1fr; } }
+  .slide { background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:16px 16px 14px; display:flex; flex-direction:column; gap:8px; }
+  .slide-head { display:flex; align-items:center; gap:10px; }
+  .slide-num { font-family:"Space Mono", monospace; font-weight:700; font-size:13px; color:var(--bg); background:var(--amber); border-radius:6px; width:28px; height:28px; display:grid; place-items:center; flex:none; }
+  .slide h3 { font-size:18px; }
+  .slide .incl { font-size:15px; margin:0; }
+  .slide .incl b { color:var(--ink); }
+  .slide ul { margin:0; padding-left:18px; font-size:15px; }
+  .slide li { margin-bottom:3px; }
+  .tool { font-family:"Space Mono", monospace; font-size:12px; color:var(--accent); }
+  .slide .frame { margin:4px 0 0; }
+  .deck-note { font-size:15px; color:var(--ink-soft); margin:0 0 14px; }
+
+  /* sentence frames */
+  .frame { border-left:3px solid var(--amber); background:rgba(242,193,78,0.07); padding:12px 14px; border-radius:0 8px 8px 0; margin-bottom:14px; }
+  .frame .frame-label { font-family:"Space Mono", monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--amber); display:block; margin-bottom:6px; }
+  .frame p { margin:0; font-size:15px; color:var(--ink); }
+  .frame .blank { color:var(--amber); font-weight:700; }
+
+  /* 06 Checklist */
+  ul.check { list-style:none; margin:0; padding:0; }
+  ul.check li { border-bottom:1px solid var(--line); }
+  ul.check li:last-child { border-bottom:none; }
+  ul.check label { display:flex; gap:12px; align-items:flex-start; padding:10px 2px; cursor:pointer; font-size:16px; }
+  ul.check input { width:20px; height:20px; margin-top:3px; accent-color:var(--accent); flex:none; }
+  ul.check input:checked + span { color:var(--ink-mute); text-decoration:line-through; }
+  ul.check input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .progress { font-family:"Space Mono", monospace; font-size:13px; color:var(--accent); margin-top:10px; }
+
+  /* 07 Exit ticket */
+  .eq { font-size:18px; font-weight:500; margin:0 0 16px; }
+  .then { font-size:15px; color:var(--ink-soft); margin:0; }
+
+  @media (max-width:480px) { .orient h1 { font-size:24px; } body { font-size:16px; } .slides { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="back"><a href="07-37-image-manipulation.html">← 3.7 Image Manipulation</a> &nbsp;·&nbsp; <a href="index.html">Unit 3</a></p>
+
+  <!-- 01 · ORIENTATION -->
+  <header class="orient">
+    <div class="code">PROJECT &nbsp;·&nbsp; Digital Information</div>
+    <h1>Filter Studio: Invent &amp; Pitch Your Own Image Filter</h1>
+    <div class="meta">
+      <span class="chip big">80 min</span>
+      <span class="chip">Individual</span>
+      <span class="chip">Deliverable: 6-slide deck</span>
+    </div>
+    <nav class="flow" aria-label="Today's flow">
+      <span class="flow-step"><span class="dot"></span>Explore · 10</span>
+      <span class="flow-step"><span class="dot"></span>Build your filter · 30</span>
+      <span class="flow-step"><span class="dot"></span>Make your deck · 30</span>
+      <span class="flow-step"><span class="dot"></span>Share &amp; submit · 10</span>
+    </nav>
+    <div class="timebar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  </header>
+
+  <!-- 02 · LEARNING TARGET -->
+  <section class="region show-en">
+    <div class="region-label">
+      <span class="num">02</span> Learning target <span class="rule"></span>
+      <span class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></span>
+    </div>
+    <div class="panel">
+      <div class="lg-tag">AP Topic 2.1 — Binary Numbers &nbsp;·&nbsp; <span class="lang en">Practice for the 11.1 Create an Image Filter project</span><span class="lang es">Práctica para el proyecto 11.1 Crea un filtro de imagen</span></div>
+      <p class="target">
+        <span class="lang en">By the end of today you will be able to:</span><span class="lang es">Al final de la clase de hoy, podrás:</span>
+      </p>
+      <ul class="objectives">
+        <li><span class="lang en">Design an image filter that changes the red, green, and blue values of the pixels in a picture</span><span class="lang es">Diseñar un filtro de imagen que cambia los valores de rojo, verde y azul de los píxeles de una imagen</span></li>
+        <li><span class="lang en">Explain how my filter changes one pixel, using its numbers before and after</span><span class="lang es">Explicar cómo mi filtro cambia un píxel, usando sus números antes y después</span></li>
+        <li><span class="lang en">Present my filter: what it does, how it works, and why I made my design choices</span><span class="lang es">Presentar mi filtro: qué hace, cómo funciona y por qué tomé mis decisiones de diseño</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 03 · VOCABULARY -->
+  <section class="region show-en">
+    <div class="region-label">
+      <span class="num">03</span> Vocabulary <span class="rule"></span>
+      <span class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></span>
+    </div>
+    <div class="panel">
+      <div class="vocab-grid">
+        <div class="term"><span class="word">Pixel</span><span class="def"><span class="lang en">One small square of color in a picture. A picture is a grid of pixels.</span><span class="lang es">Un cuadrito de color en una imagen. Una imagen es una cuadrícula de píxeles.</span></span></div>
+        <div class="term"><span class="word">RGB value</span><span class="def"><span class="lang en">Three numbers, each 0–255, that say how much <span class="c-r">red</span>, <span class="c-g">green</span>, and <span class="c-b">blue</span> light a pixel has. Example: <code>[255, 128, 0]</code> is orange.</span><span class="lang es">Tres números, cada uno de 0 a 255, que dicen cuánta luz <span class="c-r">roja</span>, <span class="c-g">verde</span> y <span class="c-b">azul</span> tiene un píxel. Ejemplo: <code>[255, 128, 0]</code> es naranja.</span></span></div>
+        <div class="term"><span class="word">Image filter</span><span class="def"><span class="lang en">A procedure that applies a particular function to an image's pixels to change its appearance.</span><span class="lang es">Un procedimiento que aplica una función a los píxeles de una imagen para cambiar cómo se ve.</span></span></div>
+        <div class="term"><span class="word">Algorithm</span><span class="def"><span class="lang en">A list of steps, in order, that solves a problem. Your filter's algorithm is what it does to <em>each</em> pixel.</span><span class="lang es">Una lista de pasos, en orden, que resuelve un problema. El algoritmo de tu filtro es lo que le hace a <em>cada</em> píxel.</span></span></div>
+        <div class="term"><span class="word">Condition</span><span class="def"><span class="lang en">A true-or-false test, like <code>red &gt; 150</code>. With <code>if</code> / <code>elif</code> / <code>else</code>, a filter can treat different pixels differently.</span><span class="lang es">Una prueba de verdadero o falso, como <code>red &gt; 150</code>. Con <code>if</code> / <code>elif</code> / <code>else</code>, un filtro puede tratar distintos píxeles de forma diferente.</span></span></div>
+        <div class="term"><span class="word">Out of range · clamp</span><span class="def"><span class="lang en">Each color value is stored in 8 bits, so it can only be 0–255. Clamping pins a value that goes past the limits (like 300) back to 255 or 0.</span><span class="lang es">Cada valor de color se guarda en 8 bits, así que solo puede ser de 0 a 255. “Clamp” fija un valor que se pasa del límite (como 300) en 255 o 0.</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · TODAY'S WORK -->
+  <section class="region show-en">
+    <div class="region-label">
+      <span class="num">04</span> Today's work <span class="rule"></span>
+      <span class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></span>
+    </div>
+    <div class="panel">
+      <p class="materials">
+        <span class="lang en block"><strong>You need:</strong> Filter Studio (button below) in one tab, and a new, blank Google Slides deck in another tab. Name the deck <em>Your Name – Filter Name</em>.</span>
+        <span class="lang es block"><strong>Necesitas:</strong> Filter Studio (botón abajo) en una pestaña, y una presentación nueva y vacía de Google Slides en otra pestaña. Nombra la presentación <em>Tu Nombre – Nombre del Filtro</em>.</span>
+      </p>
+      <ol class="steps">
+        <li>
+          <span class="when">0:00 – 0:10</span>
+          <span class="step-title"><span class="lang en">Explore</span><span class="lang es">Explora</span></span>
+          <ul class="sub">
+            <li><span class="lang en">Open Filter Studio. Click <b>three</b> of the examples, like Grayscale, Invert, and Red pop.</span><span class="lang es">Abre Filter Studio. Haz clic en <b>tres</b> de los ejemplos, como Escala de grises, Invertir y Resaltar rojo.</span></li>
+            <li><span class="lang en">For each one, click a pixel on the picture. Read its numbers <b>before</b> and <b>after</b>. What did the rule do to them?</span><span class="lang es">Para cada uno, haz clic en un píxel de la imagen. Lee sus números <b>antes</b> y <b>después</b>. ¿Qué les hizo la regla?</span></li>
+            <li><span class="lang en">Switch pictures. Try the Color spectrum: it shows every color, so it's the best place to test a filter.</span><span class="lang es">Cambia de imagen. Prueba el Espectro de color: muestra todos los colores, así que es el mejor lugar para probar un filtro.</span></li>
+          </ul>
+          <div class="tip">
+            <span class="tip-label"><span class="lang en">Predict, then check</span><span class="lang es">Predice y luego comprueba</span></span>
+            <span class="lang en">The Invert rule is <code>new_red = 255 - red</code> (same for green and blue). What does <code>[200, 50, 0]</code> become? Work it out first, then find a pixel close to it in Filter Studio and check.</span>
+            <span class="lang es">La regla Invertir es <code>new_red = 255 - red</code> (igual para verde y azul). ¿En qué se convierte <code>[200, 50, 0]</code>? Calcúlalo primero, luego busca un píxel parecido en Filter Studio y compruébalo.</span>
+          </div>
+        </li>
+        <li>
+          <span class="when">0:10 – 0:40</span>
+          <span class="step-title"><span class="lang en">Build your own filter</span><span class="lang es">Construye tu propio filtro</span></span>
+          <ul class="sub">
+            <li><span class="lang en">Pick a <b>look</b> you want: old photo, neon, underwater, "only the red things", comic book... Then write rules that make it.</span><span class="lang es">Elige un <b>estilo</b>: foto antigua, neón, bajo el agua, "solo las cosas rojas", cómic... Luego escribe reglas que lo logren.</span></li>
+            <li><span class="lang en">Change one thing at a time and watch the picture. If a box turns red, read the message under it.</span><span class="lang es">Cambia una cosa a la vez y mira la imagen. Si una caja se pone roja, lee el mensaje que aparece abajo.</span></li>
+            <li><span class="lang en">Keep notes as you go (a scrap of paper is fine): what you tried, and what happened. You need them for slide 6.</span><span class="lang es">Toma notas mientras trabajas (un papelito está bien): qué probaste y qué pasó. Las necesitas para la diapositiva 6.</span></li>
+          </ul>
+          <div class="must">
+            <span class="tip-label"><span class="lang en">Your filter must</span><span class="lang es">Tu filtro debe</span></span>
+            <ul>
+              <li><span class="lang en">Have its own name (not an example's name)</span><span class="lang es">Tener su propio nombre (no el nombre de un ejemplo)</span></li>
+              <li><span class="lang en">Change <b>at least two</b> color channels, <b>or</b> use a condition in the “Only when…” box</span><span class="lang es">Cambiar <b>al menos dos</b> canales de color, <b>o</b> usar una condición en la caja “Solo cuando…”</span></li>
+              <li><span class="lang en">If you started from an example: change at least two things in it, and be ready to say what you changed</span><span class="lang es">Si empezaste con un ejemplo: cambia al menos dos cosas y prepárate para decir qué cambiaste</span></li>
+              <li><span class="lang en">Be tested on at least two pictures, one of them the Color spectrum</span><span class="lang es">Probarse en al menos dos imágenes, una de ellas el Espectro de color</span></li>
+            </ul>
+          </div>
+          <div class="must levelup">
+            <span class="tip-label"><span class="lang en">Level up (optional)</span><span class="lang es">Nivel extra (opcional)</span></span>
+            <ul>
+              <li><span class="lang en">Use two or more rules (<code>if</code> / <code>elif</code> / <code>else</code>) so different pixels get different treatment</span><span class="lang es">Usa dos o más reglas (<code>if</code> / <code>elif</code> / <code>else</code>) para que distintos píxeles reciban un trato diferente</span></li>
+              <li><span class="lang en">Use <code>x</code> or <code>y</code> to make stripes, a fade, or a frame</span><span class="lang es">Usa <code>x</code> o <code>y</code> para hacer rayas, un degradado o un marco</span></li>
+              <li><span class="lang en">Upload your own photo and test on it</span><span class="lang es">Sube tu propia foto y pruébalo con ella</span></li>
+            </ul>
+          </div>
+          <div class="tip">
+            <span class="tip-label"><span class="lang en">Checkpoint at 0:25</span><span class="lang es">Punto de control a los 0:25</span></span>
+            <span class="lang en">Turn to a neighbor. In one sentence, explain what one of your rules does to a pixel. If you can't say it yet, that's your next thing to figure out.</span>
+            <span class="lang es">Voltea con un compañero. En una oración, explica qué le hace una de tus reglas a un píxel. Si todavía no puedes decirlo, eso es lo próximo que debes resolver.</span>
+          </div>
+        </li>
+        <li>
+          <span class="when">0:40 – 1:10</span>
+          <span class="step-title"><span class="lang en">Make your slide deck</span><span class="lang es">Haz tu presentación</span></span>
+          <ul class="sub">
+            <li><span class="lang en">Build the <b>6 slides</b> in section 05 below, in order. Plan about 5 minutes per slide.</span><span class="lang es">Haz las <b>6 diapositivas</b> de la sección 05 de abajo, en orden. Planea unos 5 minutos por diapositiva.</span></li>
+            <li><span class="lang en">Use the “Take it to your slides” buttons in Filter Studio to download your pictures and copy your code and pixel trace.</span><span class="lang es">Usa los botones de “Llévalo a tus diapositivas” en Filter Studio para descargar tus imágenes y copiar tu código y tu rastreo de píxel.</span></li>
+            <li><span class="lang en">Click “Copy a link to this filter” and paste it in the speaker notes of slide 1, so anyone can open your filter.</span><span class="lang es">Haz clic en “Copiar un enlace a este filtro” y pégalo en las notas del orador de la diapositiva 1, para que cualquiera pueda abrir tu filtro.</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="when">1:10 – 1:20</span>
+          <span class="step-title"><span class="lang en">Share &amp; submit</span><span class="lang es">Comparte y entrega</span></span>
+          <ul class="sub">
+            <li><span class="lang en">Pair up. Each person gets <b>1 minute</b> to show slides 1 and 5: what the filter looks like, and what it did to one pixel.</span><span class="lang es">Formen parejas. Cada persona tiene <b>1 minuto</b> para mostrar las diapositivas 1 y 5: cómo se ve el filtro y qué le hizo a un píxel.</span></li>
+            <li><span class="lang en">Your partner tells you one thing they noticed and asks you one question.</span><span class="lang es">Tu compañero te dice una cosa que notó y te hace una pregunta.</span></li>
+            <li><span class="lang en">Answer the exit ticket (section 07) in the speaker notes of slide 6. Then go through the checklist and turn in your deck.</span><span class="lang es">Responde el boleto de salida (sección 07) en las notas del orador de la diapositiva 6. Luego revisa la lista y entrega tu presentación.</span></li>
+          </ul>
+        </li>
+      </ol>
+      <a class="btn-link" href="interactives/filter-studio.html" target="_blank" rel="noopener">
+        <span class="lang en">Open Filter Studio →</span><span class="lang es">Abrir Filter Studio →</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 05 · SLIDE DECK -->
+  <section class="region show-en">
+    <div class="region-label">
+      <span class="num">05</span> Your slide deck <span class="rule"></span>
+      <span class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></span>
+    </div>
+    <div class="panel">
+      <p class="deck-note">
+        <span class="lang en block">Your deck introduces your filter to someone who has never seen it. Keep each slide short: a big picture, a few words, and the sentence frame to get you started. You can write in English, Spanish, or both.</span>
+        <span class="lang es block">Tu presentación le presenta tu filtro a alguien que nunca lo ha visto. Haz cada diapositiva corta: una imagen grande, pocas palabras y el marco de oración para empezar. Puedes escribir en inglés, en español o en los dos.</span>
+      </p>
+      <div class="slides">
+
+        <div class="slide">
+          <div class="slide-head"><span class="slide-num">1</span><h3><span class="lang en">Title</span><span class="lang es">Título</span></h3></div>
+          <ul>
+            <li><span class="lang en">Your filter's name and your name</span><span class="lang es">El nombre de tu filtro y tu nombre</span></li>
+            <li><span class="lang en">A before + after picture</span><span class="lang es">Una imagen de antes + después</span></li>
+            <li><span class="lang en">Speaker notes: the link to your filter</span><span class="lang es">Notas del orador: el enlace a tu filtro</span></li>
+          </ul>
+          <span class="tool"><span class="lang en">Filter Studio: Download before + after picture · Copy a link</span><span class="lang es">Filter Studio: Descargar imagen antes + después · Copiar un enlace</span></span>
+        </div>
+
+        <div class="slide">
+          <div class="slide-head"><span class="slide-num">2</span><h3><span class="lang en">What it does</span><span class="lang es">Qué hace</span></h3></div>
+          <p class="incl"><span class="lang en">Describe the effect in your own words. Who would use it, and why? (This is your filter's <b>purpose</b>.)</span><span class="lang es">Describe el efecto con tus propias palabras. ¿Quién lo usaría y por qué? (Este es el <b>propósito</b> de tu filtro.)</span></p>
+          <div class="frame">
+            <span class="frame-label"><span class="lang en">Sentence frame</span><span class="lang es">Marco de oración</span></span>
+            <p class="lang en">My filter, <span class="blank">______</span>, makes pictures look <span class="blank">______</span>. Someone could use it to <span class="blank">______</span>.</p>
+            <p class="lang es">Mi filtro, <span class="blank">______</span>, hace que las imágenes se vean <span class="blank">______</span>. Alguien podría usarlo para <span class="blank">______</span>.</p>
+          </div>
+        </div>
+
+        <div class="slide">
+          <div class="slide-head"><span class="slide-num">3</span><h3><span class="lang en">How it works: the algorithm</span><span class="lang es">Cómo funciona: el algoritmo</span></h3></div>
+          <p class="incl"><span class="lang en">3–5 numbered steps in plain words. <b>No code on this slide.</b> Someone who doesn't code should be able to follow it.</span><span class="lang es">De 3 a 5 pasos numerados en palabras sencillas. <b>Nada de código en esta diapositiva.</b> Alguien que no programa debe poder entenderlo.</span></p>
+          <div class="frame">
+            <span class="frame-label"><span class="lang en">Sentence frame</span><span class="lang es">Marco de oración</span></span>
+            <p class="lang en">For every pixel: 1. Get its red, green, and blue values. 2. If <span class="blank">______</span>, then <span class="blank">______</span>. 3. Otherwise, <span class="blank">______</span>. 4. Keep each new value between 0 and 255 and put it back in the pixel.</p>
+            <p class="lang es">Para cada píxel: 1. Obtén sus valores de rojo, verde y azul. 2. Si <span class="blank">______</span>, entonces <span class="blank">______</span>. 3. Si no, <span class="blank">______</span>. 4. Mantén cada valor nuevo entre 0 y 255 y ponlo de vuelta en el píxel.</p>
+          </div>
+        </div>
+
+        <div class="slide">
+          <div class="slide-head"><span class="slide-num">4</span><h3><span class="lang en">The code</span><span class="lang es">El código</span></h3></div>
+          <p class="incl"><span class="lang en">Paste your filter function (the <code>def</code> with your filter's name). Highlight <b>one line you wrote</b> and explain it.</span><span class="lang es">Pega la función de tu filtro (el <code>def</code> con el nombre de tu filtro). Resalta <b>una línea que escribiste</b> y explícala.</span></p>
+          <div class="frame">
+            <span class="frame-label"><span class="lang en">Sentence frame</span><span class="lang es">Marco de oración</span></span>
+            <p class="lang en">The line <span class="blank">______</span> changes the <span class="blank">______</span> value. It <span class="blank">______</span>, which makes the picture look <span class="blank">______</span>.</p>
+            <p class="lang es">La línea <span class="blank">______</span> cambia el valor de <span class="blank">______</span>. <span class="blank">______</span>, lo que hace que la imagen se vea <span class="blank">______</span>.</p>
+          </div>
+          <span class="tool"><span class="lang en">Filter Studio: Copy Python code</span><span class="lang es">Filter Studio: Copiar código de Python</span></span>
+        </div>
+
+        <div class="slide">
+          <div class="slide-head"><span class="slide-num">5</span><h3><span class="lang en">Trace one pixel</span><span class="lang es">Rastrea un píxel</span></h3></div>
+          <p class="incl"><span class="lang en">Pick one pixel. Show its real numbers before and after, and which rule changed it. A screenshot of the trace box works too.</span><span class="lang es">Elige un píxel. Muestra sus números reales antes y después, y qué regla lo cambió. También sirve una captura de pantalla del cuadro de rastreo.</span></p>
+          <div class="frame">
+            <span class="frame-label"><span class="lang en">Sentence frame</span><span class="lang es">Marco de oración</span></span>
+            <p class="lang en">Pixel (<span class="blank">__</span>, <span class="blank">__</span>) started as [<span class="blank">__</span>, <span class="blank">__</span>, <span class="blank">__</span>]. Rule <span class="blank">__</span> ran because <span class="blank">______</span>, so it became [<span class="blank">__</span>, <span class="blank">__</span>, <span class="blank">__</span>].</p>
+            <p class="lang es">El píxel (<span class="blank">__</span>, <span class="blank">__</span>) empezó como [<span class="blank">__</span>, <span class="blank">__</span>, <span class="blank">__</span>]. La regla <span class="blank">__</span> corrió porque <span class="blank">______</span>, así que quedó como [<span class="blank">__</span>, <span class="blank">__</span>, <span class="blank">__</span>].</p>
+          </div>
+          <span class="tool"><span class="lang en">Filter Studio: click a pixel → Copy my pixel trace</span><span class="lang es">Filter Studio: haz clic en un píxel → Copiar mi rastreo de píxel</span></span>
+        </div>
+
+        <div class="slide">
+          <div class="slide-head"><span class="slide-num">6</span><h3><span class="lang en">Design &amp; testing</span><span class="lang es">Diseño y pruebas</span></h3></div>
+          <p class="incl"><span class="lang en">What did you try first? What did you change, and why? Show one picture where your filter <b>doesn't</b> work as well, and explain why.</span><span class="lang es">¿Qué probaste primero? ¿Qué cambiaste y por qué? Muestra una imagen donde tu filtro <b>no</b> funciona tan bien y explica por qué.</span></p>
+          <div class="frame">
+            <span class="frame-label"><span class="lang en">Sentence frame</span><span class="lang es">Marco de oración</span></span>
+            <p class="lang en">At first I tried <span class="blank">______</span>, but <span class="blank">______</span>, so I changed <span class="blank">______</span>. My filter doesn't work as well on <span class="blank">______</span> because <span class="blank">______</span>.</p>
+            <p class="lang es">Primero probé <span class="blank">______</span>, pero <span class="blank">______</span>, así que cambié <span class="blank">______</span>. Mi filtro no funciona tan bien con <span class="blank">______</span> porque <span class="blank">______</span>.</p>
+          </div>
+          <span class="tool"><span class="lang en">Speaker notes: your exit ticket answer (section 07)</span><span class="lang es">Notas del orador: tu respuesta del boleto de salida (sección 07)</span></span>
+        </div>
+
+      </div>
+      <div class="tip">
+        <span class="tip-label"><span class="lang en">Slide design tips</span><span class="lang es">Consejos de diseño</span></span>
+        <ul>
+          <li><span class="lang en">Pictures big, words few: about 25 words per slide (code doesn't count).</span><span class="lang es">Imágenes grandes, pocas palabras: unas 25 palabras por diapositiva (el código no cuenta).</span></li>
+          <li><span class="lang en">Text at least 24 pt so it can be read from the back of the room. Code can be smaller.</span><span class="lang es">Texto de al menos 24 pt para que se lea desde el fondo del salón. El código puede ser más pequeño.</span></li>
+          <li><span class="lang en">Anything extra goes in the speaker notes, not on the slide.</span><span class="lang es">Lo extra va en las notas del orador, no en la diapositiva.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · CHECKLIST -->
+  <section class="region show-en">
+    <div class="region-label">
+      <span class="num">06</span> Check before you submit <span class="rule"></span>
+      <span class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></span>
+    </div>
+    <div class="panel">
+      <ul class="check" id="check">
+        <li><label><input type="checkbox"><span><span class="lang en">My filter has its own name.</span><span class="lang es">Mi filtro tiene su propio nombre.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">It changes two or more color channels, or it uses a condition.</span><span class="lang es">Cambia dos o más canales de color, o usa una condición.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">I tested it on at least two pictures, including the Color spectrum.</span><span class="lang es">Lo probé en al menos dos imágenes, incluido el Espectro de color.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">My deck has all 6 slides, in order.</span><span class="lang es">Mi presentación tiene las 6 diapositivas, en orden.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">Slide 1 has a before + after picture and my filter link in the notes.</span><span class="lang es">La diapositiva 1 tiene una imagen de antes + después y el enlace de mi filtro en las notas.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">Slide 3 explains the algorithm in words, with no code.</span><span class="lang es">La diapositiva 3 explica el algoritmo con palabras, sin código.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">Slide 5 uses real numbers from one pixel.</span><span class="lang es">La diapositiva 5 usa números reales de un píxel.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">My exit ticket answer is in the speaker notes of slide 6.</span><span class="lang es">Mi respuesta del boleto de salida está en las notas del orador de la diapositiva 6.</span></span></label></li>
+        <li><label><input type="checkbox"><span><span class="lang en">I turned in my deck.</span><span class="lang es">Entregué mi presentación.</span></span></label></li>
+      </ul>
+      <div class="progress" id="progress" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 07 · EXIT TICKET -->
+  <section class="region show-en">
+    <div class="region-label">
+      <span class="num">07</span> Exit ticket <span class="rule"></span>
+      <span class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></span>
+    </div>
+    <div class="panel">
+      <p class="eq"><span class="lang en">A filter uses the rule <code>new_red = red + 100</code>. What happens to a pixel that is <code>[200, 80, 40]</code>, and why?</span><span class="lang es">Un filtro usa la regla <code>new_red = red + 100</code>. ¿Qué le pasa a un píxel que es <code>[200, 80, 40]</code>, y por qué?</span></p>
+      <div class="frame">
+        <span class="frame-label">
+          <span class="lang en">Sentence frame — use this to start</span><span class="lang es">Marco de oración — úsalo para empezar</span>
+        </span>
+        <p class="lang en">The new red value would be <span class="blank">______</span>, but a color value is stored in only <span class="blank">______</span> bits, so <span class="blank">______</span>. The pixel ends up as [<span class="blank">__</span>, <span class="blank">__</span>, <span class="blank">__</span>].</p>
+        <p class="lang es">El nuevo valor de rojo sería <span class="blank">______</span>, pero un valor de color se guarda en solo <span class="blank">______</span> bits, así que <span class="blank">______</span>. El píxel queda como [<span class="blank">__</span>, <span class="blank">__</span>, <span class="blank">__</span>].</p>
+      </div>
+      <p class="then"><span class="lang en">Write your answer in the speaker notes of slide 6.</span><span class="lang es">Escribe tu respuesta en las notas del orador de la diapositiva 6.</span></p>
+    </div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll('.lang-toggle').forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      var region = group.closest('.region');
+      var lang = btn.getAttribute('data-lang');
+      region.classList.remove('show-en', 'show-es');
+      region.classList.add('show-' + lang);
+      group.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+    });
+  });
+  (function () {
+    var boxes = document.querySelectorAll('#check input');
+    var out = document.getElementById('progress');
+    function update() {
+      var n = 0; boxes.forEach(function (b) { if (b.checked) n++; });
+      out.textContent = n + ' / ' + boxes.length + (n === boxes.length ? '  ✓ Ready to submit · Listo para entregar' : '');
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', update); });
+    update();
+  })();
+</script>
+</body>
+</html>
